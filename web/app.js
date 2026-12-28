@@ -107,7 +107,7 @@ async function loadHistory() {
     elements.history_section.hidden = false;
     elements.history_list.innerHTML = history.length ? history.map((item) => `
       <article class="history-item">
-        <div><div class="history-meta">${item.source_language.toUpperCase()} → ${item.target_language.toUpperCase()}</div><p class="history-source">${escapeHtml(item.source_text)}</p><p class="history-result">${escapeHtml(item.translated_text)}</p></div>
+        <div><div class="history-meta">${escapeHtml(item.source_language.toUpperCase())} → ${escapeHtml(item.target_language.toUpperCase())}</div><p class="history-source">${escapeHtml(item.source_text)}</p><p class="history-result">${escapeHtml(item.translated_text)}</p></div>
         <button class="text-button delete-history" type="button" data-id="${item.id}">Delete</button>
       </article>`).join("") : '<p class="lede">No saved translations yet.</p>';
   } catch (error) {
@@ -152,11 +152,17 @@ async function confirmReset(uid, token) {
 
 elements.auth_button.addEventListener("click", () => {
   if (state.token) {
-    state.token = "";
-    state.username = "";
-    localStorage.removeItem("lingo_token");
-    localStorage.removeItem("lingo_username");
-    updateAccount();
+    // Invalidate token on server then clear client state
+    api("/logout/", { method: "POST" }).catch(() => {}).finally(() => {
+      state.token = "";
+      state.username = "";
+      localStorage.removeItem("lingo_token");
+      localStorage.removeItem("lingo_username");
+      elements.username.value = "";
+      elements.password.value = "";
+      elements.email.value = "";
+      updateAccount();
+    });
   } else {
     setAuthMode("login");
     showScreen("auth");

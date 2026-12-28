@@ -28,7 +28,8 @@ class RegisterApi(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        return Response({"token": Token.objects.create(user=user).key, "username": user.username}, status=201)
+        token, _ = Token.objects.get_or_create(user=user)
+        return Response({"token": token.key, "username": user.username}, status=201)
 
 
 class LanguagesApi(APIView):
@@ -45,6 +46,17 @@ class LoginApi(APIView):
         return Response({"token": token.key, "username": user.username})
 
 
+class LogoutApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            request.user.auth_token.delete()
+        except Exception:
+            pass
+        return Response({"detail": "Signed out successfully."})
+
+
 class PasswordResetRequestApi(APIView):
     def post(self, request):
         email = str(request.data.get("email", "")).strip()
@@ -53,9 +65,9 @@ class PasswordResetRequestApi(APIView):
         if user:
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
-            reset_url = request.build_absolute_uri(
-                f"{reverse('password-reset-page')}?{urlencode({'uid': uid, 'token': token})}"
-            )
+            # Build reset URL pointing to the Netlify frontend, not the backend
+            frontend_base = settings.FRONTEND_URL.rstrip("/")
+            reset_url = f"{frontend_base}/?uid={uid}&token={token}"
             try:
                 send_mail(
                     "Reset your Lingo password",
@@ -93,11 +105,16 @@ class TranslateApi(APIView):
         source = request.data.get("source", "en")
         target = request.data.get("target", "es")
         source_text = str(request.data.get("text", "")).strip()
+        # Accept a pre-computed translation from the Netlify function (avoids double API call)
+        pre_translated = str(request.data.get("translation", "")).strip()
+
         if source not in LANGUAGES.values() or target not in LANGUAGES.values():
             return Response({"detail": "Choose valid source and target languages."}, status=400)
         if not source_text:
             return Response({"detail": "Text is required."}, status=400)
-        translated = translate_text(source_text, source, target)
+
+        translated = pre_translated if pre_translated else translate_text(source_text, source, target)
+
         if request.user.is_authenticated:
             TranslationHistory.objects.create(
                 user=request.user,
