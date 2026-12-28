@@ -1,6 +1,7 @@
 import pycountry
+import json
+import requests
 from django.shortcuts import render
-from deep_translator import GoogleTranslator
 
 LANGUAGES = {
     language.name: language.alpha_2
@@ -15,10 +16,19 @@ def translate_text(text, source, target):
     if not text.strip() or source == target:
         return text
     try:
-        translated = GoogleTranslator(source=source, target=target).translate(text.strip())
-        return translated if translated else text
+        response = requests.get(
+            "https://api.mymemory.translated.net/get",
+            params={"q": text.strip(), "langpair": f"{source}|{target}"},
+            timeout=10,
+        )
+        payload = response.json()
+        if payload.get("responseStatus") == 200:
+            result = payload.get("responseData", {}).get("translatedText", "").strip()
+            if result and result.upper() != "PLEASE SELECT TWO DISTINCT LANGUAGES":
+                return result
     except Exception:
-        return "Translation unavailable for this language pair right now."
+        pass
+    return "Translation unavailable for this language pair right now."
 
 
 def home(request):
