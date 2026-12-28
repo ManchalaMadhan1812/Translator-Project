@@ -1,0 +1,68 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lingo | Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/styles.css' %}">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="{% url 'home' %}"><span class="brand-mark">L</span><span>lingo</span></a>
+      <div class="topbar-actions"><a class="reset-link" href="{% url 'password-reset-page' %}">Forgot password?</a><span class="status"><span class="status-dot"></span> Local translation workspace</span></div>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">Language, made lighter</p>
+      <h1>Find the right<br><em>words.</em></h1>
+      <p class="lede">A calm space for quick translations, notes, and the little phrases that connect us.</p>
+      <div class="intro-note"><span>184</span> languages in one quiet workspace</div>
+    </section>
+
+    <form method="post" class="translator-card">
+      {% csrf_token %}
+      <div class="language-row">
+        <label>Translate from
+          <select name="source">
+            {% for name, code in languages.items %}<option value="{{ code }}" {% if source == code %}selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="swap" type="button" title="Swap languages" aria-label="Swap languages" onclick="swapLanguages()">&#8646;</button>
+        <label>Translate to
+          <select name="target">
+            {% for name, code in languages.items %}<option value="{{ code }}" {% if target == code %}selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="panes">
+        <div class="pane source-pane">
+          <textarea name="source_text" maxlength="5000" placeholder="Type something to translate...">{{ source_text }}</textarea>
+          <span class="counter">{{ source_text|length }} / 5,000</span>
+        </div>
+        <div class="pane result-pane">
+          <div class="result-text" aria-live="polite">{% if translated_text %}{{ translated_text }}{% else %}<span class="placeholder">Your translation will appear here.</span>{% endif %}</div>
+          {% if translated_text %}<button class="copy-button" type="button" onclick="copyResult()" title="Copy translation">Copy</button>{% endif %}
+        </div>
+      </div>
+      <button class="translate-button" type="submit">Translate <span>&rarr;</span></button>
+    </form>
+
+    <footer><span>Built for clear communication</span><span>{{ languages|length }} ISO language options</span></footer>
+  </main>
+  <script>
+    function swapLanguages() {
+      const source = document.querySelector('[name="source"]');
+      const target = document.querySelector('[name="target"]');
+      [source.value, target.value] = [target.value, source.value];
+    }
+    function copyResult() {
+      navigator.clipboard.writeText(document.querySelector('.result-text').innerText);
+    }
+  </script>
+</body>
+</html>
