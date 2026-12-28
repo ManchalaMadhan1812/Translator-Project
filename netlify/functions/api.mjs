@@ -12,7 +12,7 @@ export default async (request, context) => {
   const suffix = incomingUrl.pathname.includes(marker)
     ? incomingUrl.pathname.slice(incomingUrl.pathname.indexOf(marker) + marker.length)
     : incomingUrl.pathname.replace(/^\/api\/?/, "");
-  const apiPath = `/${suffix}`.replace(/\/+/g, "/");
+  const apiPath = `/api/${suffix}`.replace(/\/+/g, "/");
 
   const target = `${backend}${apiPath}${incomingUrl.search}`;
   const headers = new Headers(request.headers);
