@@ -1,9 +1,6 @@
 import pycountry
-import json
 import requests
 from django.shortcuts import render
-from rest_framework.views import APIView
-from rest_framework.response import Response
 
 LANGUAGES = {
     language.name: language.alpha_2
@@ -28,10 +25,9 @@ def translate_text(text, source, target):
             result = payload.get("responseData", {}).get("translatedText", "").strip()
             if result and result.upper() != "PLEASE SELECT TWO DISTINCT LANGUAGES":
                 return result
-        # Return raw error info for debugging
-        return f"API error: status={payload.get('responseStatus')} detail={payload.get('responseDetails', '')}"
-    except Exception as e:
-        return f"Exception: {str(e)}"
+    except Exception:
+        pass
+    return "Translation unavailable for this language pair right now."
 
 
 def home(request):
